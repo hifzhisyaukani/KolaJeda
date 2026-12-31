@@ -203,7 +203,7 @@ KJ.renderOpsLogin = function (root) {
         <form onsubmit="KJ.handleOpsLogin(event)">
           <div class="form-group">
             <label class="form-label">Email Tim</label>
-            <input id="login-email" class="form-input" type="email" name="email" required placeholder="kolajeda@gmail.com" />
+            <input id="login-email" class="form-input" type="email" name="email" required placeholder="kalajeda25@gmail.com" />
           </div>
           <div class="form-group">
             <label class="form-label">Kata Sandi</label>

@@ -64,7 +64,7 @@ KJ.DEFAULT_STATE = {
   },
 
   users: [
-    { id: 'usr-1', name: 'hifzhi', email: 'kolajeda@gmail.com', pass: 'kolajeda2026', role: 'Super Admin', status: 'Aktif', division: 'software' }
+    { id: 'usr-1', name: 'hifzhi', email: 'kalajeda25@gmail.com', pass: 'kolajeda2026', role: 'Super Admin', status: 'Aktif', division: 'software' }
   ],
 
   leads: [
@@ -265,7 +265,7 @@ KJ.loadState = function () {
 
     if (owner) {
       owner.name = 'hifzhi';
-      owner.email = 'kolajeda@gmail.com';
+      owner.email = 'kalajeda25@gmail.com';
       owner.role = 'Super Admin';
       owner.status = 'Aktif';
       state.users = state.users.filter(user => !(

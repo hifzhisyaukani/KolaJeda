@@ -45,7 +45,7 @@ Halaman publik (`kolajeda.id`) **tidak menampilkan tombol login atau admin** aga
 
 | Peran (*Role*) | Email | Cara masuk | Akses Utama |
 | :--- | :--- | :--- | :--- |
-| **Super Admin / Pemilik** | `kolajeda@gmail.com` | Undangan Supabase | Akses penuh 18 modul, Live CMS, AI, Keuangan, Tim & Hak Akses |
+| **Super Admin / Pemilik** | `kalajeda25@gmail.com` | Undangan Supabase | Akses penuh 18 modul, Live CMS, AI, Keuangan, Tim & Hak Akses |
 
 Pemilik adalah satu-satunya akun awal. Setelah backend Supabase disiapkan, undang email pemilik dari Supabase Auth dan jalankan query bootstrap di `supabase/schema.sql`. Tambahkan akun berikutnya melalui **Tim & Hak Akses**; orang yang diundang mengatur kata sandinya lewat email undangan Supabase. Role menentukan modul yang terlihat di portal.
 
@@ -58,7 +58,7 @@ Mode lokal tanpa Vercel tetap memakai akun demo yang tersimpan di browser dan **
 Mode live memakai Vercel Functions untuk menjaga secret tetap di server. Login internal diverifikasi memakai Supabase Auth dan role dibaca dari `public.user_profiles`. Scrape marketplace hanya dapat dimulai Super Admin, hasil scrape disimpan di `market_research_runs`, dan Gemini API key / Apify token tidak pernah dikirim ke browser.
 
 1. Buat project di Supabase. Dari **SQL Editor**, jalankan isi [`supabase/schema.sql`](supabase/schema.sql). Setelah pembaruan feed tren, jalankan kembali file ini agar tabel snapshot baru dibuat (`CREATE TABLE IF NOT EXISTS`).
-2. Dari **Authentication → Users**, undang `kolajeda@gmail.com`; setelah user muncul, jalankan query bootstrap pemilik yang dikomentari di bagian bawah `schema.sql`.
+2. Dari **Authentication → Users**, undang `kalajeda25@gmail.com`; setelah user muncul, jalankan query bootstrap pemilik yang dikomentari di bagian bawah `schema.sql`.
 3. Hubungkan folder project ini ke Vercel. Jika repository berisi folder pembungkus, atur **Root Directory** Vercel ke folder `kolajeda-website-ecosystem/` yang berisi `index.html`.
 4. Tambahkan Environment Variables di Vercel (Production dan Preview bila diperlukan):
    - `SUPABASE_URL` — Project URL dari Supabase.

@@ -45,8 +45,8 @@ grant all on public.market_trending_snapshots to service_role;
 
 -- After inviting the owner in Supabase Auth, run:
 -- insert into public.user_profiles (user_id, email, name, role, division, status, is_owner)
--- select id, 'kolajeda@gmail.com', 'hifzhi', 'Super Admin', 'software', 'Aktif', true
--- from auth.users where lower(email) = 'kolajeda@gmail.com'
+-- select id, 'kalajeda25@gmail.com', 'hifzhi', 'Super Admin', 'software', 'Aktif', true
+-- from auth.users where lower(email) = 'kalajeda25@gmail.com'
 -- on conflict (user_id) do update set
 --   email = excluded.email, name = excluded.name, role = excluded.role,
 --   division = excluded.division, status = 'Aktif', is_owner = true;
