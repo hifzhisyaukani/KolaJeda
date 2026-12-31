@@ -232,15 +232,63 @@ KJ.modules['ai-trends'] = function () {
 KJ.renderLiveMarketPanel = function () {
   const research = KJ.liveMarketResearch;
   const rows = research && Array.isArray(research.products) ? research.products : [];
+  const trendSnapshot = KJ.marketTrendSnapshot;
+  const trendProducts = trendSnapshot && Array.isArray(trendSnapshot.products) ? trendSnapshot.products : [];
+  const trendSources = trendSnapshot && Array.isArray(trendSnapshot.sources) ? trendSnapshot.sources : [];
+  const canRefreshTrends = KJ.session && KJ.session.role === 'Super Admin'
+    && KJ.publicConfig && KJ.publicConfig.hasApify;
   return `
     <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
       <div>
         <h2 style="font-size:22px;">AI Trend & Market Intelligence</h2>
-        <p style="font-size:13.5px;color:var(--kj-text-muted);">Hasil pencarian aktual dari Actor Apify untuk Shopee, Tokopedia, dan TikTok Shop Indonesia.</p>
+        <p style="font-size:13.5px;color:var(--kj-text-muted);">Feed produk populer Shopee, Tokopedia, dan TikTok Shop Indonesia. Periode data mengikuti sumber masing-masing.</p>
       </div>
+    </div>
+    <div class="card card-pad" style="margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px;">Tren pasar terbaru</h3>
+          <p style="font-size:12px;color:var(--kj-text-muted);margin-top:4px;">Snapshot tersimpan ditampilkan otomatis. Scrape baru hanya berjalan setelah estimasi biaya disetujui.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="KJ.requestMarketTrendRefresh()" ${KJ.marketTrendRefreshing || !canRefreshTrends ? 'disabled' : ''}>
+          ${KJ.marketTrendRefreshing ? 'Mengambil data...' : (trendSnapshot ? 'Refresh feed' : 'Ambil tren pertama kali')}
+        </button>
+      </div>
+      ${!KJ.publicConfig || !KJ.publicConfig.hasApify
+        ? '<p style="font-size:12px;color:var(--kj-text-muted);margin-bottom:10px;">Refresh belum tersedia karena Apify belum dikonfigurasi di Vercel.</p>'
+        : (!KJ.session || KJ.session.role !== 'Super Admin'
+          ? '<p style="font-size:12px;color:var(--kj-text-muted);margin-bottom:10px;">Hanya Super Admin yang dapat menjalankan refresh berbayar.</p>'
+          : '')}
+      ${KJ.marketTrendLoading ? '<p style="font-size:13px;color:var(--kj-text-muted);">Memuat snapshot tren tersimpan...</p>' : ''}
+      ${KJ.marketTrendLoadError ? `<p class="badge badge-error" style="margin-bottom:10px;">Gagal memuat snapshot: ${KJ.esc(KJ.marketTrendLoadError)}</p>` : ''}
+      ${KJ.marketTrendRefreshMessage ? `<p style="font-size:13px;margin-bottom:10px;">${KJ.esc(KJ.marketTrendRefreshMessage)}</p>` : ''}
+      ${trendSnapshot ? `
+        <p style="font-size:12px;color:var(--kj-text-muted);margin-bottom:10px;">Snapshot diperbarui ${KJ.esc(trendSnapshot.scrapedAt)} · batas biaya run US$${KJ.esc(trendSnapshot.totalEstimatedMaxUsd)}.</p>
+        ${trendSources.filter(source => source.error).map(source => `<p class="badge badge-error" style="margin-bottom:8px;">${KJ.esc(source.marketplace)}: ${KJ.esc(source.error)}</p>`).join('')}
+        ${trendProducts.length ? `
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Marketplace</th><th>Produk</th><th>Periode / sinyal</th><th>Harga</th><th>Terjual / revenue</th><th>Toko</th><th>Link</th></tr></thead>
+              <tbody>${trendProducts.map(item => `
+                <tr>
+                  <td>${KJ.esc(item.marketplace)}</td>
+                  <td><strong>${KJ.esc(item.title)}</strong>${item.sourceKeyword ? `<div style="font-size:11px;color:var(--kj-text-muted);">Kueri: ${KJ.esc(item.sourceKeyword)}</div>` : ''}</td>
+                  <td style="font-size:12px;">${KJ.esc(item.periodLabel)}</td>
+                  <td class="mono">${item.price == null ? '—' : `${KJ.esc(item.currency)} ${Number(item.price).toLocaleString('id-ID')}`}</td>
+                  <td>${item.unitsSold == null ? '—' : KJ.esc(item.unitsSold)}${item.revenue == null ? '' : `<div style="font-size:11px;color:var(--kj-text-muted);">Est. revenue: ${KJ.esc(item.marketplace === 'TikTok Shop' ? 'USD' : item.currency)} ${KJ.esc(item.revenue)}</div>`}</td>
+                  <td>${item.shop ? KJ.esc(item.shop) : '—'}</td>
+                  <td>${item.url ? `<a href="${KJ.esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : '—'}</td>
+                </tr>
+              `).join('')}</tbody>
+            </table>
+          </div>
+        ` : '<p>Snapshot belum berisi produk dari Actor.</p>'}
+      ` : '<div class="card card-warm card-pad">Belum ada snapshot tren tersimpan. Klik “Ambil tren pertama kali” untuk melihat estimasi, lalu setujui sebelum Actor berbayar dijalankan.</div>'}
+      <p style="font-size:11.5px;color:var(--kj-text-muted);margin-top:10px;">TikTok Shop memakai data 7 hari. Shopee memakai kueri pilihan dan sinyal penjualan bulanan; Tokopedia memakai feed populer tanpa periode penjualan yang ditentukan. Ketiganya bukan perbandingan periode yang setara.</p>
     </div>
     <div class="card card-pad card-warm" style="margin-bottom:20px;">
       <h3 style="font-size:16px;margin-bottom:10px;">Riset produk marketplace</h3>
+      <p style="font-size:12px;color:var(--kj-text-muted);margin-bottom:10px;">Riset opsional berdasarkan kata kunci tertentu.</p>
       <form onsubmit="KJ.runMarketTrendScan(event)" class="form-grid-3" style="align-items:end;">
         <div class="form-group" style="margin-bottom:0;">
           <label class="form-label">Kata kunci / niche</label>
@@ -284,6 +332,70 @@ KJ.renderLiveMarketPanel = function () {
       </table></div></div>
     ` : '<div class="card card-pad">Belum ada hasil live. Masukkan kata kunci dan setujui estimasi biaya untuk memulai riset. Data seed demo tidak ditampilkan dalam mode terhubung.</div>'}
   `;
+};
+
+KJ.loadMarketTrendSnapshot = async function () {
+  if (!KJ.remoteAuth || KJ.marketTrendLoading) return;
+  KJ.marketTrendLoading = true;
+  KJ.marketTrendLoadError = '';
+  if (KJ.opsTab === 'ai-trends') KJ.renderOpsPortal();
+  try {
+    const result = await KJ.apiRequest('/api/market-trends');
+    KJ.marketTrendSnapshot = result.snapshot;
+  } catch (error) {
+    KJ.marketTrendLoadError = error.message;
+  } finally {
+    KJ.marketTrendLoading = false;
+    if (KJ.opsTab === 'ai-trends') KJ.renderOpsPortal();
+  }
+};
+
+KJ.requestMarketTrendRefresh = async function () {
+  if (!KJ.publicConfig || !KJ.publicConfig.hasApify || KJ.marketTrendRefreshing) return;
+  KJ.marketTrendRefreshing = true;
+  KJ.marketTrendRefreshMessage = '';
+  KJ.renderOpsPortal();
+  try {
+    const estimate = await KJ.apiRequest('/api/market-trends', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'estimate' })
+    });
+    const estimateLines = estimate.estimates.map(item =>
+      `${item.marketplace}: maks. US$${item.estimatedMaxUsd} untuk hingga ${item.items} produk`
+    ).join('\n');
+    const approved = window.confirm(
+      `Estimasi biaya maksimum Apify:\n${estimateLines}\n\nTotal maksimum: US$${estimate.totalEstimatedMaxUsd}.\n\nShopee memakai kueri pilihan dengan sinyal bulanan; Tokopedia memakai feed populer; TikTok Shop memakai periode 7 hari. Lanjutkan run berbayar?`
+    );
+    if (!approved) return;
+
+    const result = await KJ.apiRequest('/api/market-trends', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'run',
+        confirmed: true,
+        confirmedCostUsd: estimate.totalEstimatedMaxUsd
+      })
+    });
+    if (result.snapshot) KJ.marketTrendSnapshot = result.snapshot;
+    const failures = result.results.filter(source => source.error);
+    if (result.snapshot) {
+      if (result.persistenceError) {
+        KJ.marketTrendRefreshMessage = `Scrape selesai tetapi snapshot gagal disimpan: ${result.persistenceError}`;
+      } else {
+        KJ.marketTrendRefreshMessage = failures.length
+          ? `Snapshot tersimpan; ${failures.map(source => source.marketplace).join(', ')} gagal dimuat.`
+          : 'Snapshot tren berhasil diperbarui.';
+      }
+    } else {
+      KJ.marketTrendRefreshMessage = failures.map(source => `${source.marketplace}: ${source.error}`).join(' · ')
+        || 'Actor tidak mengembalikan produk; snapshot lama tetap dipertahankan.';
+    }
+  } catch (error) {
+    KJ.marketTrendRefreshMessage = `Refresh tren gagal: ${error.message}`;
+  } finally {
+    KJ.marketTrendRefreshing = false;
+    KJ.renderOpsPortal();
+  }
 };
 
 KJ.setTrendPlatform = function (pf) {

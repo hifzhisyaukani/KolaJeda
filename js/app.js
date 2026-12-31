@@ -44,6 +44,9 @@ KJ.setOpsTab = function (tabId) {
   KJ.sidebarOpen = false;
   KJ.notifOpen = false;
   KJ.renderOpsPortal();
+  if (tabId === 'ai-trends' && typeof KJ.loadMarketTrendSnapshot === 'function') {
+    KJ.loadMarketTrendSnapshot();
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 

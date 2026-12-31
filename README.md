@@ -57,7 +57,7 @@ Mode lokal tanpa Vercel tetap memakai akun demo yang tersimpan di browser dan **
 
 Mode live memakai Vercel Functions untuk menjaga secret tetap di server. Login internal diverifikasi memakai Supabase Auth dan role dibaca dari `public.user_profiles`. Scrape marketplace hanya dapat dimulai Super Admin, hasil scrape disimpan di `market_research_runs`, dan Gemini API key / Apify token tidak pernah dikirim ke browser.
 
-1. Buat project di Supabase. Dari **SQL Editor**, jalankan isi [`supabase/schema.sql`](supabase/schema.sql).
+1. Buat project di Supabase. Dari **SQL Editor**, jalankan isi [`supabase/schema.sql`](supabase/schema.sql). Setelah pembaruan feed tren, jalankan kembali file ini agar tabel snapshot baru dibuat (`CREATE TABLE IF NOT EXISTS`).
 2. Dari **Authentication → Users**, undang `kolajeda@gmail.com`; setelah user muncul, jalankan query bootstrap pemilik yang dikomentari di bagian bawah `schema.sql`.
 3. Hubungkan folder project ini ke Vercel. Jika repository berisi folder pembungkus, atur **Root Directory** Vercel ke folder `kolajeda-website-ecosystem/` yang berisi `index.html`.
 4. Tambahkan Environment Variables di Vercel (Production dan Preview bila diperlukan):
@@ -86,9 +86,15 @@ Dengan batas 25 item, estimasi maksimum satu run adalah Shopee **US$0.030**, Tok
 
 Hasil adalah data yang bisa dibaca Actor saat run, bukan akses resmi ke data akun seller. Tokopedia dan TikTok Shop bisa punya batas akses/coverage. Revenue TikTok Shop dan estimasi revenue Shopee bukan angka akuntansi; field terjual/ratings dapat kosong atau bersifat rounded. Gemini menganalisis snapshot itu hanya setelah tombol **Analisis hasil dengan Gemini** diklik dan persetujuan penggunaan API diberikan. Google dapat membebankan biaya terpisah berdasarkan token.
 
+### Feed tren marketplace
+
+Tab **AI Trend & Market Intelligence** otomatis memuat snapshot feed terakhir dari Supabase; membuka tab tidak menjalankan Actor berbayar. Untuk mengambil snapshot baru, Super Admin memilih **Refresh feed**, meninjau estimasi maksimum, lalu menyetujui run. Hasil tersimpan sebagai satu snapshot bersama agar anggota tim melihat data yang sama. Tabel Supabase tambahan `market_trending_snapshots` dibuat oleh `supabase/schema.sql`.
+
+Feed mengambil hingga 25 produk dari tiap sumber. Shopee memakai kueri pilihan `produk viral`, `terlaris`, dan `produk trending`, diurutkan berdasarkan penjualan; angka `soldRecent` adalah estimasi unit bulanan, bukan 7 hari. Tokopedia memakai feed populer/best seller tanpa keyword dan Actor tidak menetapkan jendela waktunya. TikTok Shop mengambil top products Indonesia dengan `period: last7Day`; analytics tambahan dimatikan. UI memberi label periode per baris karena angka-angka tersebut bukan periode yang setara. Maksimum biaya yang disetujui untuk satu refresh tiga sumber adalah **US$0.165**; tidak ada refresh berkala otomatis.
+
 ### Rotasi key
 
-API key Google yang sempat ditempel di chat harus dianggap terekspos. Cabut key tersebut di Google AI Studio/Google Cloud dan buat key baru; jangan taruh key baru di chat, source code, `localStorage`, atau file yang di-commit. Masukkan key baru hanya sebagai `GEMINI_API_KEY` di environment Vercel.
+API key Google yang sempat ditempel di chat dan token Apify yang dibagikan kemudian harus dianggap terekspos. Cabut keduanya di Google AI Studio/Google Cloud dan Apify, lalu buat pengganti. Jangan taruh key/token di chat, source code, `localStorage`, atau file yang di-commit. Masukkan penggantinya hanya sebagai `GEMINI_API_KEY` dan `APIFY_API_TOKEN` di environment Vercel.
 
 ---
 

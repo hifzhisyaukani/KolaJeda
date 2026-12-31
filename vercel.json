@@ -2,6 +2,9 @@
   "functions": {
     "api/market-research.js": {
       "maxDuration": 300
+    },
+    "api/market-trends.js": {
+      "maxDuration": 300
     }
   }
 }

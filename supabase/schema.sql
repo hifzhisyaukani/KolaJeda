@@ -22,13 +22,26 @@ create table if not exists public.market_research_runs (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.market_trending_snapshots (
+  id smallint primary key default 1 check (id = 1),
+  results jsonb not null default '[]'::jsonb,
+  sources jsonb not null default '[]'::jsonb,
+  scraped_at timestamptz not null,
+  estimated_max_usd numeric(10, 3) not null,
+  refreshed_by uuid not null references auth.users(id),
+  updated_at timestamptz not null default now()
+);
+
 alter table public.user_profiles enable row level security;
 alter table public.market_research_runs enable row level security;
+alter table public.market_trending_snapshots enable row level security;
 
 revoke all on public.user_profiles from anon, authenticated;
 revoke all on public.market_research_runs from anon, authenticated;
+revoke all on public.market_trending_snapshots from anon, authenticated;
 grant all on public.user_profiles to service_role;
 grant all on public.market_research_runs to service_role;
+grant all on public.market_trending_snapshots to service_role;
 
 -- After inviting the owner in Supabase Auth, run:
 -- insert into public.user_profiles (user_id, email, name, role, division, status, is_owner)
