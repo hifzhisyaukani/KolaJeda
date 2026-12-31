@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/market-research.js": {
+      "maxDuration": 300
+    }
+  }
+}
