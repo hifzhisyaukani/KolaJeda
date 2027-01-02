@@ -1,7 +1,7 @@
 const { sendJson, readBody, requireUser, getAppSecrets, handleError } = require('../lib/server');
 
 async function callGemini(apiKey, model, prompt, context) {
-  const m = model || 'gemini-2.0-flash';
+  const m = model || 'gemini-2.5-flash';
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`,
     {
@@ -104,7 +104,7 @@ module.exports = async function handler(req, res) {
     if (provider === 'gemini') {
       const key = geminiKey || aiKey;
       if (!key) return sendJson(res, 503, { error: 'API key Gemini belum dikonfigurasi. Isi di Super Admin > Integrasi/API Key.' });
-      text = await callGemini(key, model || 'gemini-2.0-flash', fullPrompt, context);
+      text = await callGemini(key, model || 'gemini-2.5-flash', fullPrompt, context);
     } else if (provider === 'openai') {
       if (!aiKey) return sendJson(res, 503, { error: 'API key OpenAI belum dikonfigurasi.' });
       text = await callOpenAICompatible({ baseUrl: 'https://api.openai.com/v1', apiKey: aiKey, model: model || 'gpt-4o-mini', prompt: fullPrompt });

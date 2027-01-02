@@ -626,7 +626,7 @@ KJ.modules['governance'] = function () {
       [['gemini','Gemini (Google)'],['openai','OpenAI'],['openrouter','OpenRouter'],['anthropic','Anthropic (Claude)'],['custom','Custom (OpenAI-compatible)']].map(([v,l]) => '<option value="'+v+'"'+(provider===v?' selected':'')+'>'+l+'</option>').join('') +
       '</select></div>' +
       '<div class="form-grid-2">' +
-      '<div class="form-group"><label class="form-label">Model AI (opsional)</label><input class="form-input" name="AI_MODEL" value="'+KJ.esc(model)+'" placeholder="contoh: gemini-2.0-flash / gpt-4o-mini" /></div>' +
+      '<div class="form-group"><label class="form-label">Model AI (opsional)</label><input class="form-input" name="AI_MODEL" value="'+KJ.esc(model)+'" placeholder="contoh: gemini-2.5-flash / gpt-4o-mini" /></div>' +
       '<div class="form-group"><label class="form-label">Base URL (untuk custom)</label><input class="form-input" name="AI_BASE_URL" value="'+KJ.esc(baseUrl)+'" placeholder="https://api.example.com/v1" /></div>' +
       '</div>' +
       '<div class="form-group"><label class="form-label">API Key AI Utama (OpenAI/OpenRouter/Anthropic/Custom)</label><input class="form-input mono" type="password" name="AI_API_KEY" placeholder="'+ph(aiKey)+'" /></div>' +
