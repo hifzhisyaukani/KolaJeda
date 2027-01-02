@@ -1,4 +1,4 @@
-const { sendJson, readBody, requireUser, serviceRequest, handleError } = require('../lib/server');
+const { sendJson, readBody, requireUser, serviceRequest, getAppSecrets, handleError } = require('../lib/server');
 
 const MAX_ITEMS = 25;
 const ACTORS = {
@@ -96,8 +96,9 @@ module.exports = async function handler(req, res) {
     if (body.confirmed !== true || Number(body.confirmedCostUsd) !== Number(estimates.reduce((sum, item) => sum + item.estimatedMaxUsd, 0).toFixed(3))) {
       return sendJson(res, 400, { error: 'Persetujuan biaya wajib diberikan setelah estimasi ditampilkan.' });
     }
-    const apifyToken = process.env.APIFY_API_TOKEN;
-    if (!apifyToken) return sendJson(res, 503, { error: 'Apify belum dikonfigurasi di Vercel Environment Variables.' });
+    const secrets = await getAppSecrets(auth.url, auth.serviceKey, ['APIFY_API_TOKEN']);
+    const apifyToken = secrets.APIFY_API_TOKEN || process.env.APIFY_API_TOKEN || '';
+    if (!apifyToken) return sendJson(res, 503, { error: 'APIFY_API_TOKEN belum dikonfigurasi. Isi di Super Admin > Integrasi/API Key atau Vercel env.' });
 
     const results = await Promise.all(markets.map(async market => {
       try {

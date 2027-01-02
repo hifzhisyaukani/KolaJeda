@@ -43,6 +43,17 @@ grant all on public.user_profiles to service_role;
 grant all on public.market_research_runs to service_role;
 grant all on public.market_trending_snapshots to service_role;
 
+create table if not exists public.app_secrets (
+  key text primary key,
+  value text not null default '',
+  updated_by uuid references auth.users(id),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon, authenticated;
+grant all on public.app_secrets to service_role;
+
 -- After inviting the owner in Supabase Auth, run:
 -- insert into public.user_profiles (user_id, email, name, role, division, status, is_owner)
 -- select id, 'kalajeda25@gmail.com', 'hifzhi', 'Super Admin', 'software', 'Aktif', true

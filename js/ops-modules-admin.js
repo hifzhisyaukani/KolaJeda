@@ -601,33 +601,67 @@ KJ.saveNewUser = function (e) {
 /* 6. SOP, LOG AKTIVITAS & PENGATURAN */
 KJ.modules['governance'] = function () {
   const st = KJ.state.settings;
+  const isSuper = KJ.session && KJ.session.role === 'Super Admin';
+  const integ = KJ.integrationSettings;
+  if (isSuper && KJ.remoteAuth && !integ && !KJ.integrationSettingsLoading) {
+    KJ.loadIntegrationSettings();
+  }
+
+  let integHtml = '';
+  if (!isSuper) {
+    integHtml = '<div style="font-size:13px;color:var(--kj-text-muted);">Hanya Super Admin yang bisa mengubah API key.</div>';
+  } else if (!KJ.remoteAuth) {
+    integHtml = '<div class="card card-warm card-pad" style="font-size:13px;">Mode real belum aktif. Konfigurasi Supabase/Vercel dulu agar API key bisa disimpan aman di server.</div>';
+  } else {
+    const provider = (integ && integ.values && integ.values.AI_PROVIDER) || 'gemini';
+    const model = (integ && integ.values && integ.values.AI_MODEL) || '';
+    const baseUrl = (integ && integ.values && integ.values.AI_BASE_URL) || '';
+    const aiKey = integ && integ.secrets && integ.secrets.AI_API_KEY;
+    const gemKey = integ && integ.secrets && integ.secrets.GEMINI_API_KEY;
+    const apify = integ && integ.secrets && integ.secrets.APIFY_API_TOKEN;
+    const ph = (s) => s && s.configured ? ('Tersimpan: ' + KJ.esc(s.masked) + (s.source ? ' (' + KJ.esc(s.source) + ')' : '') + ' (isi untuk ganti)') : 'Belum diisi';
+    integHtml = '<form onsubmit="KJ.saveIntegrationSettings(event)">' +
+      '<div style="font-size:12px;color:var(--kj-text-muted);margin-bottom:12px;">API key disimpan server-side (Supabase/Vercel), tidak ditampilkan penuh di browser. Kosongkan field key jika tidak ingin mengubah key yang sudah tersimpan.</div>' +
+      '<div class="form-group"><label class="form-label">Provider AI Utama</label><select class="form-select" name="AI_PROVIDER">' +
+      [['gemini','Gemini (Google)'],['openai','OpenAI'],['openrouter','OpenRouter'],['anthropic','Anthropic (Claude)'],['custom','Custom (OpenAI-compatible)']].map(([v,l]) => '<option value="'+v+'"'+(provider===v?' selected':'')+'>'+l+'</option>').join('') +
+      '</select></div>' +
+      '<div class="form-grid-2">' +
+      '<div class="form-group"><label class="form-label">Model AI (opsional)</label><input class="form-input" name="AI_MODEL" value="'+KJ.esc(model)+'" placeholder="contoh: gemini-2.0-flash / gpt-4o-mini" /></div>' +
+      '<div class="form-group"><label class="form-label">Base URL (untuk custom)</label><input class="form-input" name="AI_BASE_URL" value="'+KJ.esc(baseUrl)+'" placeholder="https://api.example.com/v1" /></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">API Key AI Utama (OpenAI/OpenRouter/Anthropic/Custom)</label><input class="form-input mono" type="password" name="AI_API_KEY" placeholder="'+ph(aiKey)+'" /></div>' +
+      '<div class="form-group"><label class="form-label">Gemini API Key (khusus provider Gemini / fallback)</label><input class="form-input mono" type="password" name="GEMINI_API_KEY" placeholder="'+ph(gemKey)+'" /></div>' +
+      '<div class="form-group"><label class="form-label">Apify API Token (scraping tren marketplace)</label><input class="form-input mono" type="password" name="APIFY_API_TOKEN" placeholder="'+ph(apify)+'" /></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button class="btn btn-primary btn-sm" type="submit">Simpan Integrasi API</button>' +
+      '<button class="btn btn-secondary btn-sm" type="button" onclick="KJ.loadIntegrationSettings(true)">Refresh Status</button>' +
+      '</div>' +
+      '<div id="integration-settings-msg" style="font-size:12px;color:var(--kj-text-muted);margin-top:10px;">'+(KJ.integrationSettingsLoading ? 'Memuat status integrasi...' : (integ ? 'Status integrasi dimuat.' : ''))+'</div>' +
+      '</form>';
+  }
+
   return `
     <div style="margin-bottom:18px;">
       <h2 style="font-size:22px;">SOP Internal, Audit Log & Pengaturan Sistem</h2>
-      <p style="font-size:13.5px;color:var(--kj-text-muted);">Standar operasional, integrasi Gemini API, parameter margin default, serta backup data workspace.</p>
+      <p style="font-size:13.5px;color:var(--kj-text-muted);">Standar operasional, integrasi API AI/Marketplace, parameter default, serta backup data workspace.</p>
     </div>
 
     <div class="grid-2" style="margin-bottom:20px;">
       <div class="card card-pad">
-        <h3 style="font-size:16px;margin-bottom:12px;">Pengaturan AI & Sistem</h3>
+        <h3 style="font-size:16px;margin-bottom:12px;">Integrasi API & AI (Super Admin)</h3>
+        ${integHtml}
+
+        <hr style="border:none;border-top:1px solid var(--kj-border);margin:16px 0;" />
+        <h3 style="font-size:15px;margin-bottom:10px;">Parameter Default</h3>
         <form onsubmit="KJ.saveSettings(event)">
-          ${KJ.remoteAuth
-            ? `<div class="card card-warm card-pad" style="margin-bottom:14px;">Gemini API key disimpan server-side di Vercel Environment Variables, tidak di browser.</div>`
-            : `<div class="form-group">
-                <label class="form-label">Gemini API Key (mode demo lokal saja)</label>
-                <input class="form-input mono" type="password" name="geminiApiKey" value="${KJ.esc(st.geminiApiKey)}" placeholder="Kunci hanya untuk demo lokal" />
-              </div>`}
           <div class="form-grid-2">
             <div class="form-group"><label class="form-label">Default Fee Marketplace (%)</label><input class="form-input" type="number" step="0.1" name="marketplaceFeeDefault" value="${st.marketplaceFeeDefault}" /></div>
             <div class="form-group"><label class="form-label">Default Rasio Iklan / ACOS (%)</label><input class="form-input" type="number" step="0.1" name="adsBudgetRatioDefault" value="${st.adsBudgetRatioDefault}" /></div>
           </div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:14px;">
-            <input type="checkbox" name="showDemoCredentials" ${st.showDemoCredentials ? 'checked' : ''} /> Tampilkan daftar akun demo cepat di halaman Login
-          </label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" type="submit">Simpan Pengaturan</button>
+            <button class="btn btn-primary btn-sm" type="submit">Simpan Parameter</button>
             <button class="btn btn-secondary btn-sm" type="button" onclick="KJ.exportWorkspaceJson()">Backup Data (JSON)</button>
-            <button class="btn btn-danger btn-sm" type="button" onclick="KJ.resetWorkspaceData()">Reset Data Demo</button>
+            <button class="btn btn-danger btn-sm" type="button" onclick="KJ.resetWorkspaceData()">Reset Data Lokal</button>
           </div>
         </form>
       </div>
@@ -666,13 +700,49 @@ KJ.modules['governance'] = function () {
 KJ.saveSettings = function (e) {
   e.preventDefault();
   const fd = new FormData(e.target);
-  if (!KJ.remoteAuth) KJ.state.settings.geminiApiKey = fd.get('geminiApiKey').trim();
   KJ.state.settings.marketplaceFeeDefault = Number(fd.get('marketplaceFeeDefault')) || 8.5;
   KJ.state.settings.adsBudgetRatioDefault = Number(fd.get('adsBudgetRatioDefault')) || 12.0;
-  KJ.state.settings.showDemoCredentials = fd.get('showDemoCredentials') === 'on';
-  KJ.log('Memperbarui pengaturan sistem & AI.');
+  KJ.log('Memperbarui parameter sistem.');
+  KJ.saveState();
   KJ.renderOpsPortal();
-  KJ.toast('Pengaturan sistem tersimpan.');
+  KJ.toast('Parameter sistem berhasil disimpan.');
+};
+
+KJ.loadIntegrationSettings = async function (forceRender) {
+  if (!KJ.remoteAuth || !KJ.session || KJ.session.role !== 'Super Admin') return;
+  KJ.integrationSettingsLoading = true;
+  if (forceRender) KJ.renderOpsPortal();
+  try {
+    KJ.integrationSettings = await KJ.apiRequest('/api/settings');
+  } catch (error) {
+    KJ.toast(`Gagal memuat integrasi: ${error.message}`);
+  } finally {
+    KJ.integrationSettingsLoading = false;
+    KJ.renderOpsPortal();
+  }
+};
+
+KJ.saveIntegrationSettings = async function (e) {
+  e.preventDefault();
+  if (!KJ.remoteAuth) return;
+  const fd = new FormData(e.target);
+  const body = {
+    AI_PROVIDER: fd.get('AI_PROVIDER'),
+    AI_MODEL: fd.get('AI_MODEL'),
+    AI_BASE_URL: fd.get('AI_BASE_URL')
+  };
+  ['AI_API_KEY', 'GEMINI_API_KEY', 'APIFY_API_TOKEN'].forEach((k) => {
+    const v = String(fd.get(k) || '').trim();
+    if (v) body[k] = v;
+  });
+  try {
+    await KJ.apiRequest('/api/settings', { method: 'POST', body: JSON.stringify(body) });
+    KJ.toast('Integrasi API berhasil disimpan.');
+    KJ.integrationSettings = null;
+    await KJ.loadIntegrationSettings(true);
+  } catch (error) {
+    KJ.toast(`Gagal menyimpan integrasi: ${error.message}`);
+  }
 };
 
 KJ.openAddSopModal = function () {
