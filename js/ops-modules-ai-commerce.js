@@ -268,8 +268,8 @@ KJ.renderLiveMarketPanel = function () {
         ${trendProducts.length ? `
           <div class="table-wrap">
             <table class="data-table">
-              <thead><tr><th>Marketplace</th><th>Produk</th><th>Periode / sinyal</th><th>Harga</th><th>Terjual / revenue</th><th>Toko</th><th>Link</th></tr></thead>
-              <tbody>${trendProducts.map(item => `
+              <thead><tr><th>Marketplace</th><th>Produk</th><th>Periode / sinyal</th><th>Harga</th><th>Terjual / revenue</th><th>Toko</th><th>Aksi</th></tr></thead>
+              <tbody>${trendProducts.map((item, idx) => `
                 <tr>
                   <td>${KJ.esc(item.marketplace)}</td>
                   <td><strong>${KJ.esc(item.title)}</strong>${item.sourceKeyword ? `<div style="font-size:11px;color:var(--kj-text-muted);">Kueri: ${KJ.esc(item.sourceKeyword)}</div>` : ''}</td>
@@ -277,7 +277,12 @@ KJ.renderLiveMarketPanel = function () {
                   <td class="mono">${item.price == null ? '—' : `${KJ.esc(item.currency)} ${Number(item.price).toLocaleString('id-ID')}`}</td>
                   <td>${item.unitsSold == null ? '—' : KJ.esc(item.unitsSold)}${item.revenue == null ? '' : `<div style="font-size:11px;color:var(--kj-text-muted);">Est. revenue: ${KJ.esc(item.marketplace === 'TikTok Shop' ? 'USD' : item.currency)} ${KJ.esc(item.revenue)}</div>`}</td>
                   <td>${item.shop ? KJ.esc(item.shop) : '—'}</td>
-                  <td>${item.url ? `<a href="${KJ.esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : '—'}</td>
+                  <td>
+                    <div style="display:flex;flex-direction:column;gap:6px;min-width:120px;">
+                      ${item.url ? `<a class="btn btn-secondary btn-xs" href="${KJ.esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka Toko</a>` : ''}
+                      <button class="btn btn-primary btn-xs" onclick="KJ.openDropshipOutreach('snapshot', ${idx})">Chat Dropship</button>
+                    </div>
+                  </td>
                 </tr>
               `).join('')}</tbody>
             </table>
@@ -318,15 +323,20 @@ KJ.renderLiveMarketPanel = function () {
         ${KJ.liveMarketAnalysis ? `<div class="card card-warm card-pad" style="margin-top:14px;white-space:pre-wrap;">${KJ.esc(KJ.liveMarketAnalysis)}</div>` : ''}
       </div>
       <div class="card" style="margin-bottom:18px;"><div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Marketplace</th><th>Produk</th><th>Harga</th><th>Terjual / Revenue terukur</th><th>Rating / Toko</th><th>Link</th></tr></thead>
-        <tbody>${rows.map(item => `
+        <thead><tr><th>Marketplace</th><th>Produk</th><th>Harga</th><th>Terjual / Revenue terukur</th><th>Rating / Toko</th><th>Aksi</th></tr></thead>
+        <tbody>${rows.map((item, idx) => `
           <tr>
             <td>${KJ.esc(item.marketplace)}</td>
             <td><strong>${KJ.esc(item.title)}</strong></td>
             <td class="mono">${item.price == null ? '—' : `${KJ.esc(item.currency)} ${Number(item.price).toLocaleString('id-ID')}`}</td>
             <td>${item.unitsSold == null ? '—' : KJ.esc(item.unitsSold)}${item.revenue == null ? '' : `<div style="font-size:11px;color:var(--kj-text-muted);">Revenue est.: ${KJ.esc(item.currency)} ${KJ.esc(item.revenue)}</div>`}</td>
             <td>${item.rating == null ? '—' : KJ.esc(item.rating)}${item.shop ? `<div style="font-size:11px;color:var(--kj-text-muted);">${KJ.esc(item.shop)}</div>` : ''}</td>
-            <td>${item.url ? `<a href="${KJ.esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka ↗</a>` : '—'}</td>
+            <td>
+              <div style="display:flex;flex-direction:column;gap:6px;min-width:120px;">
+                ${item.url ? `<a class="btn btn-secondary btn-xs" href="${KJ.esc(item.url)}" target="_blank" rel="noopener noreferrer">Buka Toko</a>` : ''}
+                <button class="btn btn-primary btn-xs" onclick="KJ.openDropshipOutreach('research', ${idx})">Chat Dropship</button>
+              </div>
+            </td>
           </tr>
         `).join('') || '<tr><td colspan="6">Actor tidak mengembalikan produk untuk kata kunci ini.</td></tr>'}</tbody>
       </table></div></div>
@@ -348,6 +358,59 @@ KJ.loadMarketTrendSnapshot = async function () {
     KJ.marketTrendLoading = false;
     if (KJ.opsTab === 'ai-trends') KJ.renderOpsPortal();
   }
+};
+
+KJ.openDropshipOutreach = function (source, idx) {
+  const item = source === 'snapshot'
+    ? ((KJ.marketTrendSnapshot && KJ.marketTrendSnapshot.products) || [])[idx]
+    : ((KJ.liveMarketResearch && KJ.liveMarketResearch.products) || [])[idx];
+  if (!item) return KJ.toast('Produk tidak ditemukan.');
+
+  const shop = item.shop || 'Kak';
+  const name = item.title || 'produk ini';
+  const market = item.marketplace || 'marketplace';
+  const price = item.price == null ? '' : ` (harga sekitar ${item.currency || ''} ${Number(item.price).toLocaleString('id-ID')})`;
+  const msg = `Halo Kak ${shop}, saya tertarik dengan produk "${name}"${price} di ${market}.\n\nApakah bisa kerja sama dropship?\nKalau bisa, mohon info:\n1. Harga dropship / reseller\n2. Stok ready\n3. Skema order & pengiriman\n4. Apakah boleh pakai foto/video untuk promosi\n\nSaya siap bantu promosikan produknya. Terima kasih 🙏`;
+
+  const safeMsg = KJ.esc(msg);
+  const url = item.url || '';
+  KJ.openModal('Chat Dropship ke Toko', `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="font-size:13px;color:var(--kj-text-muted);">
+        Template siap kirim untuk <strong>${KJ.esc(name)}</strong>${shop && shop !== 'Kak' ? ` (${KJ.esc(shop)})` : ''}.
+        Klik <strong>Copy & Buka Toko</strong>, lalu paste di chat toko.
+      </div>
+      <textarea id="dropship-chat-template" class="form-textarea" style="min-height:190px;font-size:13px;">${safeMsg}</textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" onclick="KJ.copyDropshipTemplateAndOpen('${source}', ${idx})">Copy & Buka Toko</button>
+        <button class="btn btn-secondary btn-sm" onclick="KJ.copyDropshipTemplateOnly()">Copy Template</button>
+        ${url ? `<a class="btn btn-ghost btn-sm" href="${KJ.esc(url)}" target="_blank" rel="noopener noreferrer">Buka Toko Saja</a>` : ''}
+      </div>
+      <div style="font-size:11.5px;color:var(--kj-text-muted);">Tips: setelah toko terbuka, klik tombol Chat di marketplace lalu paste (Ctrl+V) dan Enter.</div>
+    </div>
+  `);
+};
+
+KJ.copyDropshipTemplateOnly = async function () {
+  const el = document.getElementById('dropship-chat-template');
+  const text = el ? el.value : '';
+  try {
+    await navigator.clipboard.writeText(text);
+    KJ.toast('Template chat dropship berhasil dicopy.');
+  } catch (err) {
+    if (el) { el.select(); document.execCommand('copy'); KJ.toast('Template chat dropship berhasil dicopy.'); }
+    else KJ.toast('Gagal copy template.');
+  }
+};
+
+KJ.copyDropshipTemplateAndOpen = async function (source, idx) {
+  const item = source === 'snapshot'
+    ? ((KJ.marketTrendSnapshot && KJ.marketTrendSnapshot.products) || [])[idx]
+    : ((KJ.liveMarketResearch && KJ.liveMarketResearch.products) || [])[idx];
+  await KJ.copyDropshipTemplateOnly();
+  const url = item && item.url;
+  if (url) window.open(url, '_blank', 'noopener');
+  else KJ.toast('Link toko tidak tersedia. Template tetap sudah dicopy.');
 };
 
 KJ.requestMarketTrendRefresh = async function () {
