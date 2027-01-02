@@ -15,8 +15,9 @@ async function callGemini(apiKey, model, prompt, context) {
   );
   const data = await response.json();
   if (!response.ok) {
-    console.error('Gemini request failed:', response.status, data.error && data.error.status);
-    const err = new Error('Gemini gagal memproses analisis. Periksa API key/model/billing.');
+    const detail = (data && data.error && (data.error.message || data.error.status)) || `HTTP ${response.status}`;
+    console.error('Gemini request failed:', response.status, detail);
+    const err = new Error(`Gemini gagal (${response.status}): ${String(detail).slice(0, 180)}`);
     err.status = 502;
     throw err;
   }
@@ -42,8 +43,9 @@ async function callOpenAICompatible({ baseUrl, apiKey, model, prompt, extraHeade
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error('AI request failed:', response.status, data.error && (data.error.message || data.error.type));
-    const err = new Error('AI provider gagal memproses analisis. Periksa API key/model/base URL.');
+    const detail = (data && data.error && (data.error.message || data.error.type)) || `HTTP ${response.status}`;
+    console.error('AI request failed:', response.status, detail);
+    const err = new Error(`AI provider gagal (${response.status}): ${String(detail).slice(0, 180)}`);
     err.status = 502;
     throw err;
   }
@@ -68,8 +70,9 @@ async function callAnthropic({ apiKey, model, prompt }) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error('Anthropic request failed:', response.status, data.error && data.error.type);
-    const err = new Error('Anthropic gagal memproses analisis. Periksa API key/model.');
+    const detail = (data && data.error && (data.error.message || data.error.type)) || `HTTP ${response.status}`;
+    console.error('Anthropic request failed:', response.status, detail);
+    const err = new Error(`Anthropic gagal (${response.status}): ${String(detail).slice(0, 180)}`);
     err.status = 502;
     throw err;
   }
