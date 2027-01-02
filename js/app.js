@@ -154,18 +154,10 @@ document.addEventListener('DOMContentLoaded', async function () {
       } else {
         sessionStorage.removeItem('kolajeda_ops_session');
       }
-    } else if (!KJ.isHosted) {
-      const savedSess = sessionStorage.getItem('kolajeda_ops_session');
-      if (savedSess) {
-        const saved = JSON.parse(savedSess);
-        const user = KJ.state.users.find(u => u.id === saved.id && u.status === 'Aktif');
-        if (user) {
-          KJ.session = { id: user.id, name: user.name, email: user.email, role: user.role };
-        } else {
-          sessionStorage.removeItem('kolajeda_ops_session');
-        }
-      }
     } else {
+      // Mode real: tidak ada login lokal/demo. Sesi lama lokal dibersihkan.
+      KJ.session = null;
+      KJ.authTokens = null;
       sessionStorage.removeItem('kolajeda_ops_session');
       sessionStorage.removeItem('kolajeda_auth_tokens');
     }

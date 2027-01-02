@@ -232,7 +232,6 @@ KJ.renderOpsLogin = function (root) {
     `;
     return;
   }
-  const showDemo = !KJ.isHosted && !KJ.remoteAuth && KJ.state.settings.showDemoCredentials;
   root.innerHTML = `
     <div class="ops-auth-screen">
       <div class="ops-auth-card">
@@ -240,35 +239,22 @@ KJ.renderOpsLogin = function (root) {
           <img src="assets/logo-kolajeda.png" alt="KolaJeda" style="height:38px;margin:0 auto 14px;display:block;" />
           <span class="badge badge-info" style="margin-bottom:8px;">Akses Terbatas · ops.kolajeda.id</span>
           <h2 style="font-size:21px;">Gerbang Operasional Internal</h2>
-          <p style="font-size:13px;color:var(--kj-text-muted);margin-top:4px;">${KJ.remoteAuth ? 'Login aman menggunakan akun undangan KolaJeda.' : (KJ.isHosted ? 'Backend login belum dikonfigurasi. Hubungi administrator.' : 'Hanya untuk admin dan tim terpilih KolaJeda.')}</p>
+          <p style="font-size:13px;color:var(--kj-text-muted);margin-top:4px;">${KJ.remoteAuth ? 'Login aman menggunakan akun undangan KolaJeda.' : 'Mode real aktif. Login membutuhkan Supabase + Vercel yang sudah dikonfigurasi.'}</p>
         </div>
 
         <form onsubmit="KJ.handleOpsLogin(event)">
           <div class="form-group">
             <label class="form-label">Email Tim</label>
-            <input id="login-email" class="form-input" type="email" name="email" required placeholder="kalajeda25@gmail.com" />
+            <input id="login-email" class="form-input" type="email" name="email" required placeholder="email@kolajeda.id" />
           </div>
           <div class="form-group">
             <label class="form-label">Kata Sandi</label>
             <input id="login-pass" class="form-input" type="password" name="pass" required placeholder="••••••••" />
           </div>
-          <div id="login-error" style="color:var(--kj-error);font-size:12.5px;margin-bottom:10px;"></div>
-          <button class="btn btn-primary" type="submit" style="width:100%;margin-bottom:10px;">Masuk ke Portal Operasional</button>
+          <div id="login-error" style="color:var(--kj-error);font-size:12.5px;margin-bottom:10px;">${!KJ.remoteAuth ? 'Backend auth belum terhubung. Set environment Supabase/Vercel lalu deploy ulang.' : ''}</div>
+          <button class="btn btn-primary" type="submit" style="width:100%;margin-bottom:10px;" ${!KJ.remoteAuth ? 'disabled' : ''}>Masuk ke Portal Operasional</button>
           <button class="btn btn-ghost" type="button" style="width:100%;" onclick="KJ.closeOpsPortal()">← Kembali ke Halaman Publik (kolajeda.id)</button>
         </form>
-
-        ${showDemo ? `
-          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--kj-border);">
-            <div style="font-size:11.5px;font-weight:600;color:var(--kj-text-muted);margin-bottom:8px;">Akses Cepat Peran Default (Klik untuk isi otomatis):</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-              ${KJ.state.users.filter(u => u.status === 'Aktif').slice(0, 4).map(u => `
-                <button type="button" class="btn btn-secondary btn-xs" style="justify-content:flex-start;overflow:hidden;" onclick="KJ.fillDemoLogin('${KJ.esc(u.email)}','${KJ.esc(u.pass)}')">
-                  ${KJ.esc(u.role)}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
       </div>
     </div>
   `;
@@ -351,21 +337,7 @@ KJ.handleOpsLogin = async function (e) {
     return;
   }
 
-  const user = KJ.state.users.find(u => u.email.toLowerCase() === email && u.pass === pass);
-  if (!user) {
-    if (errEl) errEl.textContent = 'Email atau kata sandi tidak cocok.';
-    return;
-  }
-  if (user.status !== 'Aktif') {
-    if (errEl) errEl.textContent = 'Akun ini sedang dinonaktifkan oleh Super Admin.';
-    return;
-  }
-
-  KJ.session = { id: user.id, name: user.name, email: user.email, role: user.role };
-  sessionStorage.setItem('kolajeda_ops_session', JSON.stringify(KJ.session));
-  KJ.log(`Login berhasil ke portal operasional sebagai ${user.role}`);
-  KJ.renderOpsPortal();
-  KJ.toast(`Selamat datang kembali, ${user.name} (${user.role}).`);
+  if (errEl) errEl.textContent = 'Login lokal/demo dinonaktifkan. Gunakan login Supabase (mode real).';
 };
 
 KJ.logoutOps = async function () {
