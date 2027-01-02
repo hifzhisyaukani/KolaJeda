@@ -249,7 +249,9 @@ KJ.DEFAULT_STATE = {
     geminiApiKey: '',
     showDemoCredentials: false,
     marketplaceFeeDefault: 8.5,
-    adsBudgetRatioDefault: 12.0
+    adsBudgetRatioDefault: 12.0,
+    hiddenNavItems: ['calendar', 'kanban', 'saas', 'support', 'cashflow', 'cms', 'team', 'governance'],
+    showB2BBlocks: false
   }
 };
 
@@ -259,6 +261,8 @@ KJ.loadState = function () {
     if (!raw) return JSON.parse(JSON.stringify(KJ.DEFAULT_STATE));
     const parsed = JSON.parse(raw);
     const state = Object.assign(JSON.parse(JSON.stringify(KJ.DEFAULT_STATE)), parsed);
+    state.settings = Object.assign({}, KJ.DEFAULT_STATE.settings, parsed.settings || {});
+    if (!Array.isArray(state.settings.hiddenNavItems)) state.settings.hiddenNavItems = KJ.DEFAULT_STATE.settings.hiddenNavItems.slice();
     const owner = Array.isArray(state.users)
       ? state.users.find(user => user.id === 'usr-1' && user.email === 'admin@kolajeda.id')
       : null;

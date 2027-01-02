@@ -8,6 +8,40 @@ KJ.opsTab = 'dashboard';
 KJ.session = null;
 KJ.sidebarOpen = false;
 KJ.notifOpen = false;
+KJ.sidebarEditMode = false;
+
+KJ.isNavHidden = function (id) {
+  const hidden = KJ.state && KJ.state.settings && KJ.state.settings.hiddenNavItems;
+  return Array.isArray(hidden) && hidden.includes(id);
+};
+
+KJ.toggleNavVisibility = function (id) {
+  const settings = KJ.state.settings;
+  if (!Array.isArray(settings.hiddenNavItems)) settings.hiddenNavItems = [];
+  if (settings.hiddenNavItems.includes(id)) {
+    settings.hiddenNavItems = settings.hiddenNavItems.filter(x => x !== id);
+  } else {
+    settings.hiddenNavItems.push(id);
+    if (KJ.opsTab === id) {
+      const allowed = KJ.ROLE_PERMISSIONS[KJ.session.role] || ['dashboard'];
+      const first = KJ.NAV_GROUPS.flatMap(g => g.items).find(it => allowed.includes(it.id) && !settings.hiddenNavItems.includes(it.id));
+      KJ.opsTab = first ? first.id : 'dashboard';
+    }
+  }
+  KJ.saveState();
+  KJ.renderOpsPortal();
+};
+
+KJ.toggleSidebarEditMode = function () {
+  KJ.sidebarEditMode = !KJ.sidebarEditMode;
+  KJ.renderOpsPortal();
+};
+
+KJ.resetSidebarNav = function () {
+  KJ.state.settings.hiddenNavItems = (KJ.DEFAULT_STATE.settings.hiddenNavItems || []).slice();
+  KJ.saveState();
+  KJ.renderOpsPortal();
+};
 
 KJ.NAV_GROUPS = [
   {
@@ -23,7 +57,7 @@ KJ.NAV_GROUPS = [
       { id: 'ai-command', label: 'AI Command Center',  icon: '✦' },
       { id: 'ai-trends',  label: 'AI Trend Radar',     icon: '↗', count: () => KJ.state.aiTrends.length },
       { id: 'ads-ops',    label: 'Digital Mkt & Ads',  icon: '◎' },
-      { id: 'b2b-hub',    label: 'B2B & Dropship Hub', icon: '⬡', count: () => KJ.state.b2bOrders.filter(o => !o.invoiced).length }
+      { id: 'b2b-hub',    label: 'Dropship Hub',      icon: '⬡', count: () => KJ.state.b2bOrders.filter(o => !o.invoiced).length }
     ]
   },
   {
@@ -63,8 +97,11 @@ KJ.renderOpsPortal = function () {
   }
 
   const allowed = KJ.ROLE_PERMISSIONS[KJ.session.role] || ['dashboard'];
-  if (!allowed.includes(KJ.opsTab)) {
-    KJ.opsTab = allowed[0] || 'dashboard';
+  const hiddenNav = Array.isArray(KJ.state.settings.hiddenNavItems) ? KJ.state.settings.hiddenNavItems : [];
+  const isVisibleNav = (id) => allowed.includes(id) && (KJ.sidebarEditMode || !hiddenNav.includes(id));
+  const firstVisible = KJ.NAV_GROUPS.flatMap(g => g.items).find(it => allowed.includes(it.id) && !hiddenNav.includes(it.id));
+  if (!allowed.includes(KJ.opsTab) || (!KJ.sidebarEditMode && hiddenNav.includes(KJ.opsTab))) {
+    KJ.opsTab = (firstVisible && firstVisible.id) || allowed[0] || 'dashboard';
   }
 
   const unreadCount = KJ.state.notifications.filter(n => n.unread).length;
@@ -85,21 +122,26 @@ KJ.renderOpsPortal = function () {
         </div>
 
         <nav class="ops-sidebar-nav">
+          ${KJ.sidebarEditMode ? `<div style="margin:4px 0 10px;padding:10px 10px;border:1px dashed var(--kj-border);border-radius:10px;background:#FAFBF9;font-size:11.5px;color:var(--kj-text-muted);line-height:1.5;">Mode atur menu aktif. Sembunyikan fitur yang tidak dipakai, bisa dimunculkan lagi kapan saja. <button class="btn btn-ghost btn-xs" style="padding:0 4px;margin-left:4px;" onclick="KJ.resetSidebarNav()">Reset default</button></div>` : ''}
           ${KJ.NAV_GROUPS.map(g => {
-            const visibleItems = g.items.filter(it => allowed.includes(it.id));
+            const visibleItems = g.items.filter(it => isVisibleNav(it.id));
             if (!visibleItems.length) return '';
             return `
               <div class="nav-group-label">${g.label}</div>
               ${visibleItems.map(it => {
                 const cnt = typeof it.count === 'function' ? it.count() : 0;
+                const hidden = hiddenNav.includes(it.id);
                 return `
-                  <button class="nav-item ${KJ.opsTab === it.id ? 'active' : ''}" onclick="KJ.setOpsTab('${it.id}')">
-                    <span class="nav-item-left">
-                      <span style="width:16px;text-align:center;font-size:13px;">${it.icon}</span>
-                      <span>${it.label}</span>
-                    </span>
-                    ${cnt > 0 ? `<span class="nav-count">${cnt}</span>` : ''}
-                  </button>
+                  <div style="display:flex;align-items:center;gap:4px;margin-bottom:2px;">
+                    <button class="nav-item ${KJ.opsTab === it.id ? 'active' : ''}" style="flex:1;margin-bottom:0;${hidden ? 'opacity:.55;' : ''}" onclick="KJ.setOpsTab('${it.id}')">
+                      <span class="nav-item-left">
+                        <span style="width:16px;text-align:center;font-size:13px;">${it.icon}</span>
+                        <span>${it.label}</span>
+                      </span>
+                      ${cnt > 0 ? `<span class="nav-count">${cnt}</span>` : ''}
+                    </button>
+                    ${KJ.sidebarEditMode ? `<button class="btn btn-ghost btn-xs" title="${hidden ? 'Tampilkan' : 'Sembunyikan'}" onclick="KJ.toggleNavVisibility('${it.id}')" style="padding:4px 6px;min-width:28px;">${hidden ? '☐' : '☑'}</button>` : ''}
+                  </div>
                 `;
               }).join('')}
             `;
@@ -109,10 +151,11 @@ KJ.renderOpsPortal = function () {
         <div class="ops-sidebar-footer">
           <div style="font-size:13px;font-weight:600;">${KJ.esc(KJ.session.name)}</div>
           <div style="font-size:11.5px;color:var(--kj-text-muted);margin-bottom:10px;">${KJ.esc(KJ.session.role)}</div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-secondary btn-xs" style="flex:1;" onclick="KJ.closeOpsPortal()">Web Publik</button>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <button class="btn btn-secondary btn-xs" style="flex:1;" onclick="KJ.toggleSidebarEditMode()">${KJ.sidebarEditMode ? 'Selesai Atur' : 'Atur Menu'}</button>
             <button class="btn btn-ghost btn-xs" onclick="KJ.logoutOps()">Keluar</button>
           </div>
+          <button class="btn btn-secondary btn-xs" style="width:100%;" onclick="KJ.closeOpsPortal()">Web Publik</button>
         </div>
       </aside>
 

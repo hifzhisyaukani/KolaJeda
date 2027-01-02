@@ -1,7 +1,7 @@
 /* ==========================================================================
    OPS MODULES — AI & COMMERCE:
    AI Command Center, AI Trend Intelligence (Shopee/Tokped/TikTok/IG),
-   Digital Marketing & Ads Ops, B2B & Dropship Hub + Margin Calculator
+   Digital Marketing & Ads Ops, Dropship Hub + Margin Calculator
    ========================================================================== */
 window.KJ = window.KJ || {};
 KJ.modules = KJ.modules || {};
@@ -682,28 +682,32 @@ KJ.saveAdsCampaign = function (e) {
 
 /* 4. B2B & DROPSHIP HUB + INTERACTIVE MARGIN CALCULATOR */
 KJ.modules['b2b-hub'] = function () {
+  const showB2B = !!(KJ.state.settings && KJ.state.settings.showB2BBlocks);
   return `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:18px;">
       <div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
-          <h2 style="font-size:22px;">B2B & Dropship Commerce Hub</h2>
-          ${KJ.divBadge('b2b')}
+          <h2 style="font-size:22px;">Dropship Hub</h2>
+          <span class="badge" style="background:var(--kj-primary-soft);color:var(--kj-primary);">Fokus Dropship</span>
+          ${showB2B ? KJ.divBadge('b2b') : ''}
         </div>
-        <p style="font-size:13.5px;color:var(--kj-text-muted);">Katalog supplier, kalkulator margin bersih & fee marketplace, serta pipeline PO B2B terhubung ke Invoice.</p>
+        <p style="font-size:13.5px;color:var(--kj-text-muted);">Katalog produk/supplier, kalkulator margin bersih, dan pipeline order dropship. Fitur B2B opsional bisa dimunculkan saat dibutuhkan.</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-secondary btn-sm" onclick="KJ.openAddSkuModal()">+ Tambah SKU Supplier</button>
-        <button class="btn btn-primary btn-sm" onclick="KJ.openAddPoModal()">+ Buat PO B2B</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-secondary btn-sm" onclick="KJ.toggleB2BBlocks()">${showB2B ? 'Sembunyikan B2B' : 'Tampilkan B2B (opsional)'}</button>
+        <button class="btn btn-secondary btn-sm" onclick="KJ.openAddSkuModal()">+ Tambah Produk/Supplier</button>
+        ${showB2B ? `<button class="btn btn-primary btn-sm" onclick="KJ.openAddPoModal()">+ Buat PO B2B</button>` : ''}
       </div>
     </div>
 
     <!-- CALCULATOR -->
     <div class="card card-pad card-warm" style="margin-bottom:20px;">
-      <h3 style="font-size:16px;margin-bottom:12px;">Kalkulator Margin Bersih Dropship & Grosir B2B</h3>
+      <h3 style="font-size:16px;margin-bottom:12px;">Kalkulator Margin Bersih Dropship</h3>
+      <p style="font-size:12.5px;color:var(--kj-text-muted);margin:-4px 0 12px;">Hitung profit bersih per order sebelum pasang iklan atau ambil deal dropship.</p>
       <div class="form-grid-3">
         <div class="form-group"><label class="form-label">HPP / Harga Supplier (IDR)</label><input class="form-input" id="calc-cogs" type="number" value="54000" oninput="KJ.updateMarginCalc()" /></div>
         <div class="form-group"><label class="form-label">Harga Jual (IDR)</label><input class="form-input" id="calc-sell" type="number" value="129000" oninput="KJ.updateMarginCalc()" /></div>
-        <div class="form-group"><label class="form-label">Qty Pesanan (1 = Dropship, 50+ = B2B)</label><input class="form-input" id="calc-qty" type="number" value="1" min="1" oninput="KJ.updateMarginCalc()" /></div>
+        <div class="form-group"><label class="form-label">Qty Pesanan (1 = dropship)${showB2B ? ' / 50+ = B2B' : ''}</label><input class="form-input" id="calc-qty" type="number" value="1" min="1" oninput="KJ.updateMarginCalc()" /></div>
         <div class="form-group"><label class="form-label">Fee Admin Marketplace (%)</label><input class="form-input" id="calc-fee" type="number" step="0.1" value="${KJ.state.settings.marketplaceFeeDefault}" oninput="KJ.updateMarginCalc()" /></div>
         <div class="form-group"><label class="form-label">Alokasi Biaya Iklan / ACOS (%)</label><input class="form-input" id="calc-ads" type="number" step="0.1" value="${KJ.state.settings.adsBudgetRatioDefault}" oninput="KJ.updateMarginCalc()" /></div>
         <div class="form-group"><label class="form-label">Biaya Packing / Operasional per Unit (IDR)</label><input class="form-input" id="calc-pack" type="number" value="3500" oninput="KJ.updateMarginCalc()" /></div>
@@ -711,11 +715,12 @@ KJ.modules['b2b-hub'] = function () {
       <div id="calc-result-box" style="margin-top:8px;"></div>
     </div>
 
+    ${showB2B ? `
     <!-- PO B2B PIPELINE -->
     <div class="card" style="margin-bottom:20px;">
       <div style="padding:16px 20px;border-bottom:1px solid var(--kj-border);display:flex;justify-content:space-between;align-items:center;">
         <h3 style="font-size:16px;">Pipeline Purchase Order (PO) B2B</h3>
-        <span style="font-size:12px;color:var(--kj-text-muted);">Klik "Konversi ke Invoice" untuk menerbitkan tagihan otomatis</span>
+        <span style="font-size:12px;color:var(--kj-text-muted);">Opsional (sesekali). Klik "Konversi ke Invoice" untuk menerbitkan tagihan.</span>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -738,11 +743,13 @@ KJ.modules['b2b-hub'] = function () {
         </table>
       </div>
     </div>
+    ` : ''}
 
     <!-- SUPPLIER CATALOG -->
     <div class="card">
       <div style="padding:16px 20px;border-bottom:1px solid var(--kj-border);">
-        <h3 style="font-size:16px;">Katalog Supplier & SKU Siap Jual</h3>
+        <h3 style="font-size:16px;">Katalog Produk & Supplier Dropship</h3>
+        <p style="font-size:12px;color:var(--kj-text-muted);margin-top:4px;">Simpan produk kandidat, harga supplier, harga jual, dan catatan deal.</p>
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -752,7 +759,7 @@ KJ.modules['b2b-hub'] = function () {
               <tr>
                 <td class="mono">${KJ.esc(item.id)}</td>
                 <td><strong>${KJ.esc(item.name)}</strong><div style="font-size:12px;color:var(--kj-text-muted);">${KJ.esc(item.supplier)}</div></td>
-                <td>${KJ.divBadge('b2b')} <span style="font-size:12px;margin-left:4px;">${KJ.esc(item.mode)}</span></td>
+                <td><span class="badge" style="background:var(--kj-primary-soft);color:var(--kj-primary);">${KJ.esc(item.mode || 'Dropship')}</span></td>
                 <td class="mono">${item.moq}</td>
                 <td class="mono">${KJ.fmtIDR(item.cogs)}</td>
                 <td class="mono">${KJ.fmtIDR(item.sellPrice)}</td>
@@ -834,13 +841,20 @@ KJ.convertPoToInvoice = function (idx) {
   KJ.toast(`Invoice ${invId} berhasil diterbitkan di modul Keuangan!`);
 };
 
+KJ.toggleB2BBlocks = function () {
+  KJ.state.settings.showB2BBlocks = !KJ.state.settings.showB2BBlocks;
+  KJ.saveState();
+  KJ.renderOpsPortal();
+  KJ.toast(KJ.state.settings.showB2BBlocks ? 'Fitur B2B ditampilkan.' : 'Fitur B2B disembunyikan.');
+};
+
 KJ.openAddSkuModal = function () {
-  KJ.openModal('Tambah SKU Supplier', `
+  KJ.openModal('Tambah Produk / Supplier Dropship', `
     <form onsubmit="KJ.saveNewSku(event)">
       <div class="form-group"><label class="form-label">Nama Produk</label><input class="form-input" name="name" required /></div>
       <div class="form-grid-2">
         <div class="form-group"><label class="form-label">Nama Supplier</label><input class="form-input" name="supplier" required /></div>
-        <div class="form-group"><label class="form-label">Skema</label><select class="form-select" name="mode"><option>Dropship & B2B</option><option>B2B Grosir</option><option>Dropship Satuan</option></select></div>
+        <div class="form-group"><label class="form-label">Skema</label><select class="form-select" name="mode"><option selected>Dropship Satuan</option><option>Dropship & B2B</option><option>B2B Grosir</option></select></div>
       </div>
       <div class="form-grid-3">
         <div class="form-group"><label class="form-label">MOQ</label><input class="form-input" type="number" name="moq" value="1" /></div>
