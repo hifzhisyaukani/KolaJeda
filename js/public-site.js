@@ -217,8 +217,10 @@ KJ.renderPublicSite = function () {
               <h2 class="section-title">Sedang merapikan alur kerja, riset tren iklan, atau suplai B2B?</h2>
               <p class="section-desc" style="margin-bottom:24px;">Ceritakan kebutuhan singkat Anda. Kami membaca setiap pesan secara langsung dan membalas tanpa skrip jualan yang memaksa.</p>
               <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
-                <div><span style="color:var(--kj-text-muted);">Email:</span> <strong>${KJ.esc(cms.contactEmail)}</strong></div>
-                <div><span style="color:var(--kj-text-muted);">Instagram & TikTok:</span> <strong>${KJ.esc(cms.contactInstagram)}</strong></div>
+                <div><span style="color:var(--kj-text-muted);">WhatsApp:</span> <strong><a href="https://wa.me/${KJ.esc(cms.contactWhatsapp || '6289517354572')}" target="_blank" rel="noopener" style="color:var(--kj-primary);text-decoration:none;">${KJ.esc(cms.contactWhatsappDisplay || '0895-1735-4572')}</a></strong></div>
+                <div><span style="color:var(--kj-text-muted);">Email:</span> <strong><a href="mailto:${KJ.esc(cms.contactEmail)}" style="color:var(--kj-primary);text-decoration:none;">${KJ.esc(cms.contactEmail)}</a></strong></div>
+                <div><span style="color:var(--kj-text-muted);">Instagram:</span> <strong><a href="${KJ.esc(cms.contactInstagramUrl || '#')}" target="_blank" rel="noopener" style="color:var(--kj-primary);text-decoration:none;">${KJ.esc(cms.contactInstagram)}</a></strong></div>
+                <div><span style="color:var(--kj-text-muted);">TikTok:</span> <strong>${KJ.esc(cms.contactTiktok)} <span style="color:var(--kj-text-muted);font-weight:400;">(on going)</span></strong></div>
                 <div><span style="color:var(--kj-text-muted);">Lokasi:</span> <strong>${KJ.esc(cms.contactLocation)}</strong></div>
               </div>
             </div>
@@ -276,8 +278,9 @@ KJ.renderPublicSite = function () {
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:20px;font-size:13px;color:var(--kj-text-muted);">
           <span>${KJ.esc(cms.contactEmail)}</span>
-          <span>IG/TikTok: ${KJ.esc(cms.contactInstagram)}</span>
-          <span>© 2026–2027 KolaJeda (` + "kolajeda.id" + `)</span>
+          <span>WA: ${KJ.esc(cms.contactWhatsappDisplay || '0895-1735-4572')}</span>
+          <span>IG: ${KJ.esc(cms.contactInstagram)}</span>
+          <span>© 2026–2027 KolaJeda (kolajeda.id)</span>
         </div>
       </div>
     </footer>

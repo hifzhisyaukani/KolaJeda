@@ -32,6 +32,7 @@ KJ.ROLE_PERMISSIONS = {
 };
 
 KJ.DEFAULT_STATE = {
+  stateVersion: 2,
   cms: {
     showAnnouncement: false,
     announcementText: '',
@@ -41,8 +42,11 @@ KJ.DEFAULT_STATE = {
     heroSubtitle: 'KolaJeda merancang aplikasi web & SaaS yang ringan, sekaligus mendampingi pertumbuhan digital marketing berbasis AI dan operasional dropship yang terstruktur.',
     ctaPrimary: 'Lihat Layanan',
     ctaSecondary: 'Mulai Obrolan',
-    contactEmail: 'halo@kolajeda.id',
+    contactEmail: 'kalajeda25@gmail.com',
+    contactWhatsapp: '6289517354572',
+    contactWhatsappDisplay: '0895-1735-4572',
     contactInstagram: '@kolajeda_id',
+    contactInstagramUrl: 'https://www.instagram.com/kolajeda_id?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==',
     contactTiktok: '@kolajeda_id',
     contactLocation: 'Indonesia',
     pillars: [
@@ -102,9 +106,22 @@ KJ.loadState = function () {
     const raw = localStorage.getItem(KJ.STORAGE_KEY);
     if (!raw) return JSON.parse(JSON.stringify(KJ.DEFAULT_STATE));
     const parsed = JSON.parse(raw);
+    // Reset state dummy lama ke state real kosong
+    if (parsed.stateVersion !== KJ.DEFAULT_STATE.stateVersion) {
+      const fresh = JSON.parse(JSON.stringify(KJ.DEFAULT_STATE));
+      return fresh;
+    }
     const state = Object.assign(JSON.parse(JSON.stringify(KJ.DEFAULT_STATE)), parsed);
     state.settings = Object.assign({}, KJ.DEFAULT_STATE.settings, parsed.settings || {});
     if (!Array.isArray(state.settings.hiddenNavItems)) state.settings.hiddenNavItems = KJ.DEFAULT_STATE.settings.hiddenNavItems.slice();
+    state.cms = Object.assign({}, KJ.DEFAULT_STATE.cms, parsed.cms || {});
+    // Paksa info kontak real (bukan dummy lama)
+    state.cms.contactEmail = KJ.DEFAULT_STATE.cms.contactEmail;
+    state.cms.contactWhatsapp = KJ.DEFAULT_STATE.cms.contactWhatsapp;
+    state.cms.contactWhatsappDisplay = KJ.DEFAULT_STATE.cms.contactWhatsappDisplay;
+    state.cms.contactInstagram = KJ.DEFAULT_STATE.cms.contactInstagram;
+    state.cms.contactInstagramUrl = KJ.DEFAULT_STATE.cms.contactInstagramUrl;
+    state.cms.contactTiktok = KJ.DEFAULT_STATE.cms.contactTiktok;
     const owner = Array.isArray(state.users)
       ? state.users.find(user => user.id === 'usr-1' && user.email === 'admin@kolajeda.id')
       : null;
